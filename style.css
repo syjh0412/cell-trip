@@ -1,4 +1,4 @@
-:root{--ink:#1B1F3B;--yel:#FFD43B;--line:#C9CEE8;--muted:#555B80;--ok:#0B7A4B;--no:#B3261E;--acc:#2F4BD8;--ft:'Jua','Noto Sans KR',sans-serif;--fb:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+:root{--ink:#1B1F3B;--yel:#FFD43B;--line:#C9CEE8;--muted:#555B80;--ok:#0B7A4B;--no:#B3261E;--acc:#2F4BD8;--ft:'Do Hyeon','Noto Sans KR',sans-serif;--fb:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
 body{font-family:var(--fb);color:var(--ink);background:#0b1230;word-break:keep-all;line-height:1.65;font-size:18px}
