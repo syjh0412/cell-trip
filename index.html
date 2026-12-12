@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>마이크로 탐사대 · 세포 속으로</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="bg" aria-hidden="true"></div>
+<header id="top" hidden>
+  <button id="homeBtn" class="pill" type="button">탐사 지도</button>
+  <div id="hud"><span id="hName"></span><span class="chip" id="hPts"></span><span class="chip" id="hSt"></span></div>
+</header>
+<main id="main"></main>
+<nav id="nav" hidden>
+  <button id="prev" class="btn ghost" type="button">◀ 이전</button>
+  <div id="prog"></div>
+  <button id="next" class="btn" type="button">다음 ▶</button>
+</nav>
+<div id="toast" role="status"></div>
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
