@@ -5,9 +5,16 @@ const KEY = 'micro-tamsa.v1';
 const main = $('#main');
 
 /* ---------- 저장 ---------- */
-let S = { name: '', cls: '', num: '', teacher: false, pts: 0, done: {}, got: {}, stamps: {}, pos: {}, ans: {}, tbl: {} };
-try { const r = JSON.parse(localStorage.getItem(KEY) || 'null'); if (r) S = Object.assign(S, r); } catch (e) {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const fresh = () => ({ name: '', cls: '', num: '', teacher: false, pts: 0, done: {}, got: {}, stamps: {}, pos: {}, ans: {}, tbl: {} });
+let STU = fresh();
+try { const r = JSON.parse(localStorage.getItem(KEY) || 'null'); if (r) STU = Object.assign(STU, r); } catch (e) {}
+STU.teacher = false;
+let S = STU;
+/* 함장님(선생님) 기록은 저장하지 않는다: 장을 열 때마다 처음 상태로 시작 */
+const TKEY = KEY + '.teacher';
+function teacherOn() { S = fresh(); S.teacher = true; try { sessionStorage.setItem(TKEY, '1'); } catch (e) {} }
+function teacherOff() { S = STU; try { sessionStorage.removeItem(TKEY); } catch (e) {} }
+const save = () => { if (S.teacher) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const cid = (ch, i) => ch.id + '-' + i;
 const PTS = { story: 0, info: 0, predict: 1, choice: 3, explore: 3, lab: 4, table: 4, order: 3, zoom: 2, write: 4, stamp: 5 };
 const MAX = D.CHAPTERS.reduce((a, ch) => a + ch.cards.reduce((b, c) => b + (PTS[c.t] || 0), 0), 0);
@@ -114,12 +121,12 @@ function stop3d() { if (V) V.stop(); }
 /* ---------- 화면: 첫 화면 ---------- */
 function login() { setBg('home'); $('#top').hidden = true; $('#nav').hidden = true; stop3d();
   main.innerHTML = `<div class="hero"><p>${CFG.SCHOOL || ''} 1학년 과학 · 생물의 구성</p><h1>마이크로 탐사대</h1><p>세포 속으로 떠나는 세 번의 탐사</p></div>
-  <section class="card"><h2>대원 등록</h2><div class="form"><input id="fc" inputmode="numeric" placeholder="반" maxlength="2" value="${S.cls}"><input id="fn" inputmode="numeric" placeholder="번호" maxlength="2" value="${S.num}"><input id="fm" placeholder="이름" maxlength="10" value="${S.name}"></div>
+  <section class="card"><h2>대원 등록</h2><div class="form"><input id="fc" inputmode="numeric" placeholder="반" maxlength="2" autocomplete="off" value="${S.cls}"><input id="fn" inputmode="numeric" placeholder="번호" maxlength="2" autocomplete="off" value="${S.num}"><input id="fm" placeholder="이름" maxlength="10" autocomplete="off" value="${S.name}"></div>
   <p style="margin-top:14px"><button class="btn" id="go" type="button">탐사 시작</button></p><p class="tiny">기록은 이 기기에만 저장됩니다. 같은 기기에서 이어서 할 수 있어요.</p></section>
-  <section class="card"><button class="btn ghost" id="tch" type="button">함장님(선생님)으로 입장</button><span id="tbox" hidden> <input id="tpw" type="password" placeholder="비밀번호" style="border:3px solid var(--ink);border-radius:12px;padding:8px 12px;width:140px"> <button class="btn" id="tgo" type="button">확인</button></span></section>`;
-  $('#go').onclick = () => { const n = $('#fm').value.trim(); if (!n) { toast('이름을 써 주세요'); return; } S.name = n; S.cls = $('#fc').value.trim(); S.num = $('#fn').value.trim(); S.teacher = false; save(); home(); };
+  <section class="card"><button class="btn ghost" id="tch" type="button">함장님(선생님)으로 입장</button><span id="tbox" hidden> <input id="tpw" type="password" placeholder="비밀번호" autocomplete="new-password" style="border:3px solid var(--ink);border-radius:12px;padding:8px 12px;width:140px"> <button class="btn" id="tgo" type="button">확인</button></span></section>`;
+  $('#go').onclick = () => { const n = $('#fm').value.trim(); if (!n) { toast('이름을 써 주세요'); return; } teacherOff(); S.name = n; S.cls = $('#fc').value.trim(); S.num = $('#fn').value.trim(); save(); home(); };
   $('#tch').onclick = () => { $('#tbox').hidden = false; $('#tpw').focus(); };
-  $('#tgo').onclick = () => { if ($('#tpw').value === String(CFG.TEACHER_PW ?? '0000')) { S.teacher = true; save(); home(); } else toast('비밀번호가 달라요'); };
+  $('#tgo').onclick = () => { if ($('#tpw').value === String(CFG.TEACHER_PW ?? '0000')) { teacherOn(); home(); } else toast('비밀번호가 달라요'); };
 }
 
 /* ---------- 화면: 탐사 지도 ---------- */
@@ -130,7 +137,7 @@ function home() { cur = null; setBg('home'); stop3d(); $('#top').hidden = false;
   ${D.CHAPTERS.map((ch, i) => { const n = ch.cards.length, d = ch.cards.filter((c, j) => S.done[cid(ch, j)]).length; return `<button class="chap" data-i="${i}" type="button"><div class="no">${ch.no}</div><div><h3>${ch.title}</h3><p>${ch.sub} · ${d}/${n}장</p></div><div class="st ${S.stamps[ch.stamp] ? 'got' : ''}">${ch.stamp}<br>도장</div></button>`; }).join('')}
   <section class="card"><button class="btn ghost" id="rep" type="button">내 탐사 보고서</button> <button class="btn ghost" id="out" type="button">대원 바꾸기</button></section>`;
   main.querySelectorAll('.chap').forEach(b => b.onclick = () => open(+b.dataset.i));
-  $('#rep').onclick = report; $('#out').onclick = () => { S.teacher = false; save(); login(); };
+  $('#rep').onclick = report; $('#out').onclick = () => { teacherOff(); login(); };
 }
 function report() { stop3d(); $('#nav').hidden = true; scrollTo(0, 0);
   const W = []; D.CHAPTERS.forEach(ch => ch.cards.forEach(c => { if (c.t === 'write') W.push([ch, c]); }));
@@ -141,7 +148,7 @@ function report() { stop3d(); $('#nav').hidden = true; scrollTo(0, 0);
 
 /* ---------- 화면: 카드 ---------- */
 let cur = null; // {ci, i}
-function open(ci) { const ch = D.CHAPTERS[ci]; let i = S.teacher ? 0 : Math.min(S.pos[ch.id] || 0, ch.cards.length - 1); cur = { ci, i }; $('#nav').hidden = false; show(); }
+function open(ci) { const ch = D.CHAPTERS[ci]; if (S.teacher) { const t = fresh(); t.teacher = true; S = t; } let i = S.teacher ? 0 : Math.min(S.pos[ch.id] || 0, ch.cards.length - 1); cur = { ci, i }; $('#nav').hidden = false; show(); }
 function navState() { if (!cur) return; const ch = D.CHAPTERS[cur.ci], id = cid(ch, cur.i), ok = S.teacher || S.done[id], nx = $('#next');
   nx.disabled = !ok; nx.textContent = cur.i === ch.cards.length - 1 ? '탐사 지도로 ▶' : '다음 ▶'; nx.classList.toggle('ready', !!ok && !S.teacher);
   $('#prev').disabled = cur.i === 0; $('#prog').innerHTML = `<i style="width:${(cur.i + 1) / ch.cards.length * 100}%"></i>`; }
@@ -230,5 +237,6 @@ function timer(total) { let left = total; const box = $('#tm'), num = box.queryS
   $('#tr').onclick = () => { stop(); left = total; num.textContent = fmt(left); box.classList.remove('end'); }; }
 
 /* ---------- 시작 ---------- */
-window.__app = { S, D, open, home, show, get cur() { return cur; }, get V() { return V; } };
+window.__app = { get S() { return S; }, D, open, home, show, get cur() { return cur; }, get V() { return V; } };
+(() => { let t = null; try { t = sessionStorage.getItem(TKEY); } catch (e) {} if (t) teacherOn(); })();
 (S.name || S.teacher) ? home() : login();
