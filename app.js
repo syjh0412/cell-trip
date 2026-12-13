@@ -135,7 +135,7 @@ function home() { cur = null; setBg('home'); stop3d(); $('#top').hidden = false;
 function report() { stop3d(); $('#nav').hidden = true; scrollTo(0, 0);
   const W = []; D.CHAPTERS.forEach(ch => ch.cards.forEach(c => { if (c.t === 'write') W.push([ch, c]); }));
   main.innerHTML = `<section class="card rep"><h2>마이크로 탐사 보고서</h2><p>${S.cls ? S.cls + '반 ' : ''}${S.num ? S.num + '번 ' : ''}<b>${S.name}</b> · ${rank()} · 에너지 셀 ${S.pts}/${MAX} · 도장 ${Object.keys(S.stamps).join(', ') || '없음'}</p>
-  ${W.map(([ch, c]) => `<h3>${ch.no}장 · ${c.q}</h3><div class="ans">${(S.ans[c.key] || '(아직 쓰지 않았어요)').replace(/</g, '&lt;')}</div>`).join('')}
+  ${W.map(([ch, c]) => `<h3>${ch.no}장 · ${c.q}</h3>` + (c.fields || [{ key: c.key }]).map(f => `${f.label ? `<p style="margin:8px 0 4px"><b>${f.label}</b></p>` : ''}<div class="ans">${(S.ans[f.key] || '(아직 쓰지 않았어요)').replace(/</g, '&lt;')}</div>`).join('')).join('')}
   <p class="noprint" style="margin-top:16px"><button class="btn" type="button" onclick="print()">인쇄하기</button> <button class="btn ghost" id="bk" type="button">탐사 지도로</button></p></section>`;
   $('#bk').onclick = home; }
 
@@ -174,11 +174,20 @@ function show() { const ch = D.CHAPTERS[cur.ci], c = ch.cards[cur.i], id = cid(c
       const pick = p => { const info = D.PARTS[p]; if (!info) return; if (V) V.st.sel = p; if (c.parts.includes(p)) found.add(p); paint(p);
         $('#fb').innerHTML = `<div class="fb ok"><b>${info.n}</b> ${info.d}</div>`; if (c.parts.every(x => found.has(x))) { award(id, PTS.explore); finish(id); } };
       paint(); view3d($('#v3'), c.model, { onPick: pick }); },
-    lab() { const key = 'lab' + id, st = S.tbl[key] || []; main.innerHTML = `<article class="card">${kick}<h2>${c.title}</h2><ol class="steps">${c.steps.map((s, i) => `<li><button type="button" data-i="${i}" class="${st[i] ? 'done' : ''}"><i>${i + 1}</i><span>${s}</span></button></li>`).join('')}</ol>
+    lab() { const key = 'lab' + id, st = S.tbl[key] || []; let k = Math.max(0, c.steps.findIndex((_, i) => !st[i])); if (k < 0 || st.every(Boolean) && st.length === c.steps.length) k = 0;
+      main.innerHTML = `<article class="card">${kick}<h2>${c.title}</h2><div class="stepnav" id="sn"></div><div class="demo" id="dm"></div><div class="stepcap" id="cap"></div>
+      <p><button class="btn" id="did" type="button"></button></p>
       <div class="timer" id="tm"><div class="num">${fmt(c.timer)}</div><button class="btn" id="ts" type="button">${c.timerLabel} 시작</button><button class="btn ghost" id="tr" type="button">처음으로</button></div>
-      ${c.note ? `<div class="key">${c.note}</div>` : ''}${c.warn ? `<div class="warn">${c.warn}</div>` : ''}<p class="tiny">한 단계를 마칠 때마다 눌러서 표시하세요. 모두 마치면 다음으로 갈 수 있어요.</p></article>`;
-      main.querySelectorAll('.steps button').forEach(b => b.onclick = () => { st[+b.dataset.i] = !st[+b.dataset.i]; b.classList.toggle('done'); S.tbl[key] = st; save(); if (c.steps.every((_, i) => st[i])) { award(id, PTS.lab); finish(id); } });
-      timer(c.timer); },
+      ${c.note ? `<div class="key">${c.note}</div>` : ''}${c.warn ? `<div class="warn">${c.warn}</div>` : ''}<p class="tiny">번호를 누르면 그 단계의 움직이는 그림을 다시 볼 수 있어요. 네 단계를 모두 마치면 다음으로 갈 수 있어요.</p></article>`;
+      const paint = () => { const p = c.steps[k];
+        $('#sn').innerHTML = c.steps.map((_, i) => `<button class="sn ${st[i] ? 'done' : ''} ${i === k ? 'cur' : ''}" data-i="${i}" type="button" aria-label="${i + 1}단계">${st[i] ? '✓' : i + 1}</button>`).join('');
+        $('#sn').querySelectorAll('.sn').forEach(b => b.onclick = () => { k = +b.dataset.i; paint(); });
+        $('#dm').innerHTML = window.DEMO ? window.DEMO(p.demo, p.opt) : ''; $('#cap').innerHTML = `<i>${k + 1}</i><span>${p.s}</span>`;
+        $('#tm').hidden = !(p.opt && p.opt.min);
+        $('#did').textContent = st[k] ? (k < c.steps.length - 1 ? '다음 단계 보기 ▶' : '모두 마쳤어요 ✓') : `${k + 1}단계 했어요 ✓`; };
+      $('#did').onclick = () => { if (!st[k]) { st[k] = true; S.tbl[key] = st; save(); if (c.steps.every((_, i) => st[i])) { award(id, PTS.lab); finish(id); } }
+        if (k < c.steps.length - 1) k++; paint(); };
+      paint(); timer(c.timer); },
     table() { const key = 'tb' + id, st = S.tbl[key] || c.rows.map(() => c.cols.map(() => -1));
       main.innerHTML = `<article class="card">${kick}<h2>${c.title}</h2><p>${c.intro}</p><table class="cmp"><tr><th></th>${c.cols.map(x => `<th>${x}</th>`).join('')}</tr>${c.rows.map((r, i) => `<tr><th>${r}</th>${c.cols.map((_, j) => `<td><button type="button" data-i="${i}" data-j="${j}"></button></td>`).join('')}</tr>`).join('')}</table><p style="margin-top:12px"><button class="btn" id="ck" type="button">검사 받기</button></p><div id="fb"></div></article>`;
       const paint = () => main.querySelectorAll('td button').forEach(b => { const v = st[b.dataset.i][b.dataset.j]; b.textContent = v === 1 ? '있음' : v === 0 ? '없음' : '?'; b.className = v === 1 ? 'y' : v === 0 ? 'n' : ''; });
@@ -198,9 +207,13 @@ function show() { const ch = D.CHAPTERS[cur.ci], c = ch.cards[cur.i], id = cid(c
         $('#fb').innerHTML = `<div class="fb info"><b>${L.name}</b> (${L.ex}) ${L.def}</div>`; view3d($('#v3'), L.model, { tag: L.ex }); $('#zb').disabled = k === 0; $('#zn').disabled = k === c.levels.length - 1;
         if (k === c.levels.length - 1) { award(id, PTS.zoom); finish(id); } };
       $('#zn').onclick = () => { k++; paint(); }; $('#zb').onclick = () => { k--; paint(); }; paint(); },
-    write() { main.innerHTML = `<article class="card"><div class="kicker">탐사 기록</div><div class="q">${c.q}</div><textarea id="tx" placeholder="${c.ph || ''}">${(S.ans[c.key] || '').replace(/</g, '&lt;')}</textarea><div class="cnt" id="cnt"></div><p><button class="btn" id="sv" type="button">기록 저장</button></p><div id="fb"></div></article>`;
-      const tx = $('#tx'), upd = () => $('#cnt').textContent = `${tx.value.trim().length}자 (${c.min}자 이상)`; upd(); tx.oninput = upd;
-      $('#sv').onclick = () => { const v = tx.value.trim(); if (v.length < c.min) { $('#fb').innerHTML = `<div class="fb no">조금만 더 자세히 써 보세요. ${c.min}자 이상이 필요해요.</div>`; return; } S.ans[c.key] = v; save(); $('#fb').innerHTML = '<div class="fb ok">저장했어요. 탐사 지도의 "내 탐사 보고서"에 모입니다.</div>'; award(id, PTS.write); finish(id); }; },
+    write() { const F = c.fields || [{ key: c.key, label: '', min: c.min, ph: c.ph }];
+      main.innerHTML = `<article class="card"><div class="kicker">탐사 기록</div><div class="q">${c.q}</div>${F.map((f, i) => `<div class="fld">${f.label ? `<label for="tx${i}"><i style="background:${f.color || 'var(--ink)'}">${i + 1}</i>${f.label}</label>` : ''}<textarea id="tx${i}" placeholder="${f.ph || ''}">${(S.ans[f.key] || '').replace(/</g, '&lt;')}</textarea><div class="cnt" id="cnt${i}"></div></div>`).join('')}
+      <p><button class="btn" id="sv" type="button">기록 저장</button></p><div id="fb"></div></article>`;
+      F.forEach((f, i) => { const tx = $('#tx' + i), upd = () => $('#cnt' + i).textContent = `${tx.value.trim().length}자 (${f.min}자 이상)`; upd(); tx.oninput = upd; });
+      $('#sv').onclick = () => { const v = F.map((f, i) => $('#tx' + i).value.trim()), bad = F.findIndex((f, i) => v[i].length < f.min);
+        if (bad >= 0) { $('#fb').innerHTML = `<div class="fb no">${F[bad].label ? F[bad].label + ' 칸을 ' : ''}조금만 더 자세히 써 보세요. ${F[bad].min}자 이상이 필요해요.</div>`; $('#tx' + bad).focus(); return; }
+        F.forEach((f, i) => S.ans[f.key] = v[i]); save(); $('#fb').innerHTML = '<div class="fb ok">저장했어요. 탐사 지도의 "내 탐사 보고서"에 모입니다.</div>'; award(id, PTS.write); finish(id); }; },
     stamp() { const first = !S.stamps[c.stamp]; main.innerHTML = `<article class="card"><div class="who"><i>루</i>루페</div><h2>${c.title}</h2><div class="stampbox"><div class="stamp"><div><small>마이크로 탐사대</small>${c.stamp}</div></div></div>${c.lines.map(l => `<p class="line">${l}</p>`).join('')}</article>`;
       if (!S.teacher && first) { S.stamps[c.stamp] = 1; save(); hud(); } award(id, PTS.stamp); finish(id); }
   };

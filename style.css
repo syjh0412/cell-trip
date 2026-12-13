@@ -133,3 +133,118 @@ textarea{width:100%;min-height:120px;border:3px solid var(--ink);border-radius:1
 @media (max-width:560px){body{font-size:17px}.card{padding:16px}.card h2{font-size:23px}.q{font-size:20px}.form{grid-template-columns:1fr 1fr}.form input:last-child{grid-column:1/3}table.cmp{font-size:13px;border-spacing:3px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
 @media print{#bg,#top,#nav,.noprint{display:none!important}body{background:#fff}.card{box-shadow:none}}
+
+/* ===== 프레파라트 만들기 움직이는 그림 ===== */
+.demo{border-radius:16px;border:3px solid var(--ink);overflow:hidden;margin:10px 0 6px;background:#1c2740}
+.demo svg{display:block;width:100%;height:auto}
+.dm text.dl{font-family:var(--fb);font-size:22px;font-weight:700;fill:#fff}
+.dm g text.dl[fill="#1b1f3b"]{fill:#1b1f3b}
+.dm .a{animation-duration:var(--T);animation-iteration-count:infinite;animation-fill-mode:both;animation-timing-function:ease-in-out;transform-box:view-box}
+.stepcap{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;margin:4px 0 12px}
+.stepcap i{flex:none;width:34px;height:34px;border-radius:50%;background:var(--yel);border:3px solid var(--ink);display:grid;place-items:center;font-style:normal;font-family:var(--ft)}
+.stepnav{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.stepnav .sn{min-width:46px;height:46px;border-radius:50%;border:3px solid var(--ink);background:#fff;font-family:var(--ft);font-size:20px}
+.stepnav .sn.cur{background:var(--yel);transform:scale(1.08)}
+.stepnav .sn.done{background:#D9F5E6;border-color:var(--ok)}
+.stepnav .sn.done.cur{background:#9fe0bd}
+.stepnav .btn{margin-left:auto}
+/* 1. 면봉 */
+.k-swab{animation-name:kSwab}
+@keyframes kSwab{0%{transform:translate(150px,140px);opacity:0}5%{opacity:1}10%{transform:translate(126px,152px)}15%{transform:translate(172px,128px)}20%{transform:translate(126px,152px)}25%{transform:translate(172px,128px)}32%{transform:translate(150px,140px)}50%{transform:translate(420px,232px)}55%{transform:translate(420px,218px)}58%{transform:translate(420px,236px)}62%{transform:translate(420px,218px)}65%{transform:translate(420px,236px)}69%{transform:translate(420px,218px)}72%{transform:translate(420px,236px)}80%{transform:translate(440px,190px);opacity:1}88%,100%{transform:translate(470px,140px);opacity:0}}
+.k-smear{animation-name:kSmear}
+@keyframes kSmear{0%,56%{opacity:0}74%,95%{opacity:1}100%{opacity:0}}
+.k-l1{animation-name:kL1}
+@keyframes kL1{0%,44%{opacity:1}50%,100%{opacity:0}}
+.k-l2{animation-name:kL2}
+@keyframes kL2{0%,48%{opacity:0}54%,95%{opacity:1}100%{opacity:0}}
+/* 2. 염색액 한 방울 */
+.k-pip{animation-name:kPip}
+@keyframes kPip{0%{transform:translateY(-80px);opacity:0}10%,62%{transform:none;opacity:1}72%,100%{transform:translateY(-80px);opacity:0}}
+.k-pip .p-bulb,.k-lpip .p-bulb{transform-origin:420px 20px}
+.k-pip .p-bulb{animation-name:kBulb}
+@keyframes kBulb{0%,24%{transform:none}30%{transform:scale(.72,.84)}36%,100%{transform:none}}
+.k-drop{animation-name:kDrop}
+@keyframes kDrop{0%,30%{transform:none;opacity:0}32%{opacity:1;transform:none}41%{transform:translateY(104px);opacity:1}43%,100%{transform:translateY(104px);opacity:0}}
+.k-pud{transform-origin:420px 242px;animation-name:kPud}
+@keyframes kPud{0%,41%{transform:scale(.15);opacity:0}50%,95%{transform:none;opacity:.8}100%{opacity:0}}
+.dm-drop .k-l1{animation-name:kDL1}
+@keyframes kDL1{0%,30%{opacity:1}34%,100%{opacity:0}}
+.dm-drop .k-l2{animation-name:kDL2}
+@keyframes kDL2{0%,32%{opacity:0}36%,56%{opacity:1}60%,100%{opacity:0}}
+.k-clock{animation-name:kClock}
+@keyframes kClock{0%,58%{opacity:0}63%,95%{opacity:1}100%{opacity:0}}
+.k-clock .p-hand,.k-lclock .p-hand{transform-origin:680px 110px}
+.k-clock .p-hand{animation-name:kHand}
+@keyframes kHand{0%,62%{transform:none}94%,100%{transform:rotate(360deg)}}
+/* 3. 덮개 유리 + 거름종이 */
+.k-cglass{transform-origin:362px 256px;animation-name:kCg}
+@keyframes kCg{0%{transform:rotate(-52deg);opacity:0}8%,14%{transform:rotate(-52deg);opacity:1}40%,95%{transform:none;opacity:1}100%{transform:none;opacity:0}}
+.k-ctwz{animation-name:kCt}
+@keyframes kCt{0%,42%{opacity:1}48%,100%{opacity:0}}
+.k-carc{animation-name:kCarc}
+@keyframes kCarc{0%,9%{opacity:0}14%,38%{opacity:.95}44%,100%{opacity:0}}
+.k-cpud{animation-name:kCpud}
+@keyframes kCpud{0%,74%{opacity:.7}80%,100%{opacity:.18}}
+.k-paper{animation-name:kPaper}
+@keyframes kPaper{0%,50%{transform:translate(-40px,30px);opacity:0}56%,90%{transform:none;opacity:1}96%,100%{transform:translate(40px,30px);opacity:0}}
+.k-stain{animation-name:kStain}
+@keyframes kStain{0%,66%{opacity:0}78%,100%{opacity:1}}
+.k-finger{animation-name:kFinger}
+@keyframes kFinger{0%,56%{transform:translateY(-70px);opacity:0}61%{transform:translateY(-40px);opacity:1}66%,78%{transform:none;opacity:1}84%,100%{transform:translateY(-70px);opacity:0}}
+.dm-cover .k-l1{animation-name:kCL1}
+@keyframes kCL1{0%,46%{opacity:1}50%,100%{opacity:0}}
+/* 4. 현미경 */
+.k-obj1{animation-name:kO1}
+@keyframes kO1{0%,54%{opacity:1}56%,100%{opacity:0}}
+.k-obj2{animation-name:kO2}
+@keyframes kO2{0%,54%{opacity:0}56%,100%{opacity:1}}
+.k-knob{transform-origin:308px 232px;animation-name:kKnob}
+@keyframes kKnob{0%,8%{transform:none}38%{transform:rotate(300deg)}60%{transform:rotate(300deg)}72%,100%{transform:rotate(420deg)}}
+.k-zoom{transform-origin:600px 160px;animation-name:kZoom}
+@keyframes kZoom{0%,42%{transform:translate(-70px,-34px)}52%,56%{transform:none}66%,100%{transform:scale(1.8)}}
+.k-sslide{animation-name:kSl}
+@keyframes kSl{0%,42%{transform:translate(8px,0)}52%,100%{transform:none}}
+.k-blurry{animation-name:kBl}
+@keyframes kBl{0%,8%{opacity:1}38%,56%{opacity:0}62%{opacity:.85}74%,100%{opacity:0}}
+.k-sharp{animation-name:kSh}
+@keyframes kSh{0%,8%{opacity:0}38%,56%{opacity:1}62%{opacity:.15}74%,100%{opacity:1}}
+.k-flash{animation-name:kFl}
+@keyframes kFl{0%,54%{opacity:0}57%{opacity:.6}62%,100%{opacity:0}}
+.k-snap{transform-origin:600px 325px;animation-name:kSnap}
+@keyframes kSnap{0%,80%{opacity:0;transform:scale(.5)}84%{opacity:1;transform:scale(1.15)}88%,96%{opacity:1;transform:none}100%{opacity:0}}
+.dm-scope .k-l1{animation-name:kSL1}
+@keyframes kSL1{0%,46%{opacity:1}50%,100%{opacity:0}}
+/* 5. 검정말 잎 떼기 + 염색 */
+.k-ltwz{animation-name:kLt}
+@keyframes kLt{0%{transform:translate(320px,60px);opacity:0}8%{opacity:1}16%,22%{transform:translate(236px,146px)}44%,48%{transform:translate(410px,240px);opacity:1}56%,100%{transform:translate(520px,140px);opacity:0}}
+.k-lpick{animation-name:kLp}
+@keyframes kLp{0%,22%{transform:none;opacity:1}44%,95%{transform:translate(198px,92px) rotate(0deg);opacity:1}100%{transform:translate(198px,92px);opacity:0}}
+.k-lpip{animation-name:kLpip}
+@keyframes kLpip{0%,50%{transform:translateY(-80px);opacity:0}56%,70%{transform:none;opacity:1}76%,100%{transform:translateY(-80px);opacity:0}}
+.k-lpip .p-bulb{animation-name:kLbulb}
+@keyframes kLbulb{0%,58%{transform:none}62%{transform:scale(.72,.84)}66%,100%{transform:none}}
+.k-ldrop{animation-name:kLd}
+@keyframes kLd{0%,61%{transform:none;opacity:0}63%{opacity:1;transform:none}69%{transform:translateY(104px);opacity:1}71%,100%{transform:translateY(104px);opacity:0}}
+.k-lpud{transform-origin:420px 242px;animation-name:kLpud}
+@keyframes kLpud{0%,69%{transform:scale(.15);opacity:0}76%,95%{transform:none;opacity:.75}100%{opacity:0}}
+.k-ll1{animation-name:kLl1}
+@keyframes kLl1{0%,48%{opacity:1}52%,100%{opacity:0}}
+.k-ll2{animation-name:kLl2}
+@keyframes kLl2{0%,50%{opacity:0}54%,74%{opacity:1}78%,100%{opacity:0}}
+.k-lclock{animation-name:kLc}
+@keyframes kLc{0%,76%{opacity:0}80%,96%{opacity:1}100%{opacity:0}}
+.k-lclock .p-hand{animation-name:kLhand}
+@keyframes kLhand{0%,80%{transform:none}96%,100%{transform:rotate(720deg)}}
+/* 6. 물에 흔들기 */
+.k-swish{animation-name:kSw;animation-timing-function:linear}
+@keyframes kSw{0%{transform:translate(0,0) rotate(0)}12.5%{transform:translate(-46px,-6px) rotate(-4deg)}25%{transform:translate(0,0)}37.5%{transform:translate(46px,-6px) rotate(4deg)}50%{transform:translate(0,0)}62.5%{transform:translate(-46px,-6px) rotate(-4deg)}75%{transform:translate(0,0)}87.5%{transform:translate(46px,-6px) rotate(4deg)}100%{transform:translate(0,0)}}
+.k-lblue{animation-name:kLb}
+@keyframes kLb{0%,6%{opacity:.85}70%,94%{opacity:.12}100%{opacity:.85}}
+.k-wisp{transform-origin:400px 240px;animation-name:kWi}
+@keyframes kWi{0%,6%{opacity:0;transform:scale(.4)}35%{opacity:.4}90%{opacity:0;transform:scale(1.5)}100%{opacity:0}}
+.k-l0{opacity:1}
+/* 둘로 나눈 기록 칸 */
+.fld{margin:0 0 12px}
+.fld label{display:flex;align-items:center;gap:8px;font-family:var(--ft);font-size:20px;margin-bottom:6px}
+.fld label i{font-style:normal;font-size:14px;font-family:var(--fb);font-weight:700;border-radius:999px;padding:1px 10px;color:#fff}
+.fld textarea{min-height:96px}

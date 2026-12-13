@@ -44,12 +44,12 @@ const flat=(color,o={})=>new T.MeshStandardMaterial(Object.assign({color,roughne
 function solid(group,geom,mat,part){const m=new T.Mesh(geom,mat);m.castShadow=m.receiveShadow=true;m.userData.part=part;group.add(m);return m;}
 
 /* ---------- 색 (뜻마다 하나) ---------- */
-export const COL={mem:0xd96f48,gel:0xefbf9c,nuc:0x7d50cf,nucIn:0xbfa2ea,nucleolus:0x4a2a96,mito:0xeb9f1c,mitoIn:0xf6d27a,chl:0x23872b,chlIn:0x9fd67c,grana:0x14611f,wall:0x86b955,wallCut:0xa9d477,gelP:0xdbe6a4};
+export const COL={mem:0xd96f48,gel:0xefbf9c,nuc:0x7d50cf,nucIn:0xae86e6,nucleolus:0x4a2a96,mito:0xeb9f1c,mitoIn:0xf6d27a,chl:0x23872b,chlIn:0x9fd67c,grana:0x14611f,wall:0x86b955,wallCut:0xa9d477,gelP:0xdbe6a4};
 
 /* ---------- 공통 소기관 ---------- */
 function nucleus(group,cuts,center,R,order,seed){
   const N=[.45,.75,.48],c=new T.Vector3(...center),n=new T.Vector3(...N).normalize();
-  const cut=makeCut(N,c.dot(n)+R*.22);cuts.push(cut);
+  const cut=makeCut(N,c.dot(n)+R*.22);cut.pick=p=>p.distanceTo(c)<R*1.03?'nuc':null;cuts.push(cut);
   const gO=wobble(new T.IcosahedronGeometry(R,24),R*.025,2.2/R,seed).translate(...center);
   const gI=new T.IcosahedronGeometry(R*.93,16).translate(...center);
   const s=capped(group,gO,phys(COL.nuc,{bumpMap:bumpTex('pores',seed),bumpScale:1.2,roughness:.55}),flat(COL.nuc),cut,order);s.userData.part='nuc';
@@ -64,7 +64,8 @@ function mitochondria(group,cuts,list,open,order){
   // 반으로 잘라 속이 보이는 것 하나
   const len=.75,r=.21,M=new T.Matrix4().compose(new T.Vector3(...open.p),new T.Quaternion().setFromEuler(new T.Euler(...open.r)),new T.Vector3(1,1,1));
   const n=new T.Vector3(0,0,1).applyQuaternion(new T.Quaternion().setFromEuler(new T.Euler(...open.r)));
-  const up=new T.Vector3(...open.cutN).normalize(),c=new T.Vector3(...open.p),cut=makeCut(open.cutN,c.dot(up)+.02);cuts.push(cut);
+  const up=new T.Vector3(...open.cutN).normalize(),c=new T.Vector3(...open.p),cut=makeCut(open.cutN,c.dot(up)+.02);
+  const Mi=M.clone().invert();cut.pick=p=>{const q=p.clone().applyMatrix4(Mi),y=T.MathUtils.clamp(q.y,-len/2,len/2);return Math.hypot(q.x,q.y-y,q.z)<r*1.06?'mito':null;};cuts.push(cut);
   const gO=mitoGeom(len,r).applyMatrix4(M),gI=mitoGeom(len-.02,r*.84).applyMatrix4(M);
   const plates=[];for(let i=0;i<7;i++){const y=-len/2+.06+i*(len-.12)/6,side=i%2?1:-1;plates.push(new T.BoxGeometry(r*1.25,.035,r*1.9).translate(side*r*.3,y,0));}
   const gC=merge(plates).applyMatrix4(M);
@@ -88,7 +89,7 @@ export function buildAnimal(){
   o=mitochondria(g,cuts,L.map(a=>({p:[a[0],a[1],a[2]],r:a[3]})),{p:[.35,.33,.95],r:[Math.PI/2,0,.5],cutN:[.1,1,.15]},o);
   const capN=cellCut.N;
   granules(g,520,p=>{const q=p.clone();q.x/=1.08;q.y/=.86;return q.length()<R*.9&&p.dot(capN)<cellCut.d+.03&&p.dot(capN)>cellCut.d-.02&&p.distanceTo(new T.Vector3(-.25,.2,-.1))>1.0;},7,0xc98f6c);
-  g.userData.capPick=p=>{const q=new T.Vector3(p.x/1.08,p.y/.86,p.z).length();return q<R*.955?'cyto':q<R*1.02?'mem':null;};
+  cellCut.pick=p=>{const q=new T.Vector3(p.x/1.08,p.y/.86,p.z).length();return q<R*.955?'cyto':q<R*1.02?'mem':null;};
   g.userData.cuts=cuts;return g;}
 
 /* ---------- 식물 세포 ---------- */
@@ -103,7 +104,7 @@ export function buildPlant(){
   const C=[[1.25,.3,.55,.4],[.2,.32,.85,2.2],[1.3,.3,-.6,1.3],[.35,.3,-.85,.2],[-1.35,.28,.85,1.0],[-.3,.3,.95,2.8],[.75,.34,-.05,.9],[-1.45,.3,-.9,2.0],[.95,.28,1.0,1.7],[-.1,.3,-.25,2.5],[1.5,.3,.05,.3]];
   C.forEach((c,i)=>solid(g,placed(wobble(cg(),.008,9,i),[c[0],c[1],c[2]],[.25*Math.sin(i),c[3],.2*Math.cos(i*2)]),phys(COL.chl,{roughness:.5,bumpMap:bumpTex('grain',40+i),bumpScale:.5}),'chl'));
   [[.55,.4,.45,.6],[-.75,.4,.6,-.4]].forEach((c,k)=>{const rot=[0,c[3],0],M=new T.Matrix4().compose(new T.Vector3(c[0],c[1],c[2]),new T.Quaternion().setFromEuler(new T.Euler(...rot)),new T.Vector3(1.25,1.25,1.25));
-    const cut=makeCut([.05,1,.12],c[1]+.015);cuts.push(cut);
+    const cut=makeCut([.05,1,.12],c[1]+.015);const Mi=M.clone().invert();cut.pick=p=>{const q=p.clone().applyMatrix4(Mi);return (q.x/.36)**2+(q.y/.17)**2+(q.z/.25)**2<1.08?'chl':null;};cuts.push(cut);
     const gO=cg().applyMatrix4(M),gI=cg().scale(.9,.84,.88).applyMatrix4(M);
     const st=[];for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++){if(Math.abs(i)===2&&j!==0)continue;for(let h=0;h<4;h++)st.push(new T.CylinderGeometry(.043,.043,.02,12).translate(i*.115,-.05+h*.03,j*.11));}
     const gG=merge(st).applyMatrix4(M);
@@ -113,7 +114,7 @@ export function buildPlant(){
   o=mitochondria(g,cuts,[[-1.4,.3,.1,[.3,.4,1.2]],[.5,.3,-.5,[1.2,.3,.6]],[1.45,.32,-1.0,[.2,1.0,1.5]]].map(a=>({p:[a[0],a[1],a[2]],r:a[3]})).map(m=>m),{p:[-.25,.42,-.95],r:[Math.PI/2,0,1.2],cutN:[.05,1,.12]},o);
   g.children.filter(m=>m.userData.part==='mito').forEach(m=>{});
   granules(g,360,p=>Math.abs(p.x)<W/2-.3&&Math.abs(p.z)<D/2-.3&&p.dot(cellCut.N)<cellCut.d+.03&&p.dot(cellCut.N)>cellCut.d-.02&&p.distanceTo(new T.Vector3(-.75,.3,-.2))>.85,9,0xa9b96a);
-  g.userData.capPick=p=>{const ax=Math.abs(p.x),az=Math.abs(p.z);if(ax>W/2||az>D/2)return null;const m=Math.min(W/2-ax,D/2-az);return m<.15?'wall':m<.2?'mem':'cyto';};
+  cellCut.pick=p=>{const ax=Math.abs(p.x),az=Math.abs(p.z);if(ax>W/2||az>D/2)return null;const m=Math.min(W/2-ax,D/2-az);return m<.15?'wall':m<.2?'mem':'cyto';};
   g.userData.cuts=cuts;g.scale.setScalar(.92);return g;}
 
 
@@ -238,9 +239,9 @@ export function mount(el,opts={}){
     v2.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));ray.setFromCamera(v2,cam);
     const hits=ray.intersectObjects(st.group.children,true).filter(h=>{const o=h.object;if(!o.userData.part||!o.material||o.material.colorWrite===false)return false;
       const cp=o.material.clippingPlanes;return !(cp&&cp.some(p=>p.distanceToPoint(h.point)<0));});
-    let part=hits.length?hits[0].object.userData.part:null,dist=hits.length?hits[0].distance:1e9;
-    const k=st.group.userData.cuts[0];if(k){const hp=new T.Vector3();if(ray.ray.intersectPlane(new T.Plane(k.world.normal.clone().negate(),-k.world.constant),hp)||ray.ray.intersectPlane(k.world,hp)){
-      const d=hp.distanceTo(ray.ray.origin),lp=st.group.worldToLocal(hp.clone()),cp2=st.group.userData.capPick&&st.group.userData.capPick(lp);if(cp2&&d<dist-.01){part=cp2;}}}
+    let part=hits.length?hits[0].object.userData.part:null,dist=hits.length?hits[0].distance:1e9;const hp=new T.Vector3();
+    st.group.userData.cuts.forEach(k=>{if(!k.pick||!ray.ray.intersectPlane(k.world,hp))return;const d=hp.distanceTo(ray.ray.origin);if(d>=dist-.005)return;
+      const lp=st.group.worldToLocal(hp.clone()),p2=k.pick(lp);if(p2){part=p2;dist=d;}});
     if(part)st.onPick(part);});
   function draw(dt){const g=st.group;if(!g)return;st.t+=dt;if(st.auto&&!st.drag)st.ry+=.0022;g.rotation.set(st.rx,st.ry,0);if(g.userData.tick)g.userData.tick(st.t);g.updateMatrixWorld(true);
     g.userData.cuts.forEach(k=>k.world.copy(k.local).applyMatrix4(g.matrixWorld));
