@@ -12,6 +12,8 @@ STU.teacher = false;
 let S = STU;
 /* 함장님(선생님) 기록은 저장하지 않는다: 장을 열 때마다 처음 상태로 시작 */
 const TKEY = KEY + '.teacher';
+/* 함장님은 장면을 열 때마다(이전으로 돌아와도) 처음 상태로 */
+function teacherReset() { const t = fresh(); t.teacher = true; S = t; hud(); }
 function teacherOn() { S = fresh(); S.teacher = true; try { sessionStorage.setItem(TKEY, '1'); } catch (e) {} }
 function teacherOff() { S = STU; try { sessionStorage.removeItem(TKEY); } catch (e) {} }
 const save = () => { if (S.teacher) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -130,7 +132,7 @@ function login() { setBg('home'); $('#top').hidden = true; $('#nav').hidden = tr
 }
 
 /* ---------- 화면: 탐사 지도 ---------- */
-function home() { cur = null; setBg('home'); stop3d(); $('#top').hidden = false; $('#nav').hidden = true; hud(); scrollTo(0, 0);
+function home() { cur = null; if (S.teacher) teacherReset(); setBg('home'); stop3d(); $('#top').hidden = false; $('#nav').hidden = true; hud(); scrollTo(0, 0);
   const pct = Math.round(S.pts / MAX * 100);
   main.innerHTML = `<section class="card"><div class="idcard"><div class="ava">${S.teacher ? '함' : (S.name[0] || '대')}</div><div style="flex:1;min-width:200px"><div class="rank">${S.teacher ? '함장님 (모든 장 열림)' : rank()}</div>
     <div>${S.teacher ? '선생님 화면에서는 잠금 없이 넘길 수 있고 점수가 쌓이지 않습니다.' : `${S.cls ? S.cls + '반 ' : ''}${S.num ? S.num + '번 ' : ''}${S.name} · 에너지 셀 ${S.pts} / ${MAX}`}</div><div class="bar"><i style="width:${pct}%"></i></div></div></div></section>
@@ -158,7 +160,7 @@ $('#homeBtn').onclick = () => (S.name || S.teacher) ? home() : login();
 addEventListener('keydown', e => { if (!cur || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return; if (e.key === 'ArrowRight' && !$('#next').disabled) $('#next').click(); if (e.key === 'ArrowLeft') $('#prev').click(); });
 
 const WHO = { lupe: ['루', ''], sig: ['신호', 'sig'], cap: ['안내', 'cap'] };
-function show() { const ch = D.CHAPTERS[cur.ci], c = ch.cards[cur.i], id = cid(ch, cur.i); stop3d(); clearInterval(timerId); setBg(c.bg || ch.bg); scrollTo(0, 0);
+function show() { const ch = D.CHAPTERS[cur.ci], c = ch.cards[cur.i], id = cid(ch, cur.i); if (S.teacher) teacherReset(); stop3d(); clearInterval(timerId); setBg(c.bg || ch.bg); scrollTo(0, 0);
   const art = c.art ? `<div class="art">${ART[c.art]()}</div>` : '', kick = c.kicker ? `<div class="kicker">${c.kicker}</div><br>` : '';
   const three = c.three ? `<div class="view3d" id="v3"></div>` : '';
   const R = {
