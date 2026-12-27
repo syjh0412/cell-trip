@@ -7,6 +7,7 @@ const PAGE = 12;
 function doPost(e) {
   try {
     const q = JSON.parse(e.postData.contents);
+    if (q.action === 'teacher') return out(teacher(q));
     if (CLASS_CODE === '바꿔주세요') return out({ error: '선생님이 수업 암호를 아직 정하지 않았어요.' });
     if (String(q.code) !== CLASS_CODE) return out({ error: 'code' });
     if (q.action === 'list') return out(list(Number(q.offset) || 0));
@@ -71,4 +72,13 @@ function list(offset) {
       comments: cm.filter(c => c[0] === r[0]).map(c => ({ cls: String(c[2]), name: String(c[3]), text: String(c[4]) })) };
   });
   return { items: items, more: offset + PAGE < all.length };
+}
+
+// 함장(선생님) 비밀번호 확인. 번호는 [프로젝트 설정 → 스크립트 속성]의 TEACHER_PW에 둔다
+function teacher(q) {
+  const pw = PropertiesService.getScriptProperties().getProperty('TEACHER_PW');
+  if (!pw) return { error: '선생님 비밀번호를 아직 정하지 않았어요.' };
+  if (String(q.pw) === pw) return { ok: true };
+  Utilities.sleep(1000);
+  return { error: 'pw' };
 }

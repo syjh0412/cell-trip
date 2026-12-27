@@ -130,7 +130,15 @@ function login() { setBg('home'); $('#top').hidden = true; $('#nav').hidden = tr
   <section class="card"><button class="btn ghost" id="tch" type="button">함장님(선생님)으로 입장</button><span id="tbox" hidden> <input id="tpw" type="password" placeholder="비밀번호" autocomplete="new-password" style="border:3px solid var(--ink);border-radius:12px;padding:8px 12px;width:140px"> <button class="btn" id="tgo" type="button">확인</button></span></section>`;
   $('#go').onclick = () => { const n = $('#fm').value.trim(); if (!n) { toast('이름을 써 주세요'); return; } teacherOff(); S.name = n; S.cls = $('#fc').value.trim(); S.num = $('#fn').value.trim(); save(); home(); };
   $('#tch').onclick = () => { $('#tbox').hidden = false; $('#tpw').focus(); };
-  $('#tgo').onclick = () => { if ($('#tpw').value === String(CFG.TEACHER_PW ?? '0000')) { teacherOn(); home(); } else toast('비밀번호가 달라요'); };
+  /* 비밀번호는 사이트 파일에 두지 않고 Apps Script(스크립트 속성 TEACHER_PW)에 물어본다 */
+  $('#tgo').onclick = async () => { const b = $('#tgo'), pw = $('#tpw').value; if (!pw) return; b.disabled = true; b.textContent = '확인 중…';
+    let r = null;
+    try { r = await (await fetch(CFG.GALLERY_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'teacher', pw }) })).json(); } catch (e) {}
+    if (!b.isConnected) return;
+    if (r && r.ok) { teacherOn(); home(); return; }
+    b.disabled = false; b.textContent = '확인';
+    toast(!r ? '연결하지 못했어요' : r.error === 'pw' ? '비밀번호가 달라요' : r.error); };
+  $('#tpw').onkeydown = e => { if (e.key === 'Enter' && !$('#tgo').disabled) $('#tgo').click(); };
 }
 
 /* ---------- 화면: 탐사 지도 ---------- */
