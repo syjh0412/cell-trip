@@ -134,7 +134,7 @@ function login() { setBg('home'); $('#top').hidden = true; $('#nav').hidden = tr
 }
 
 /* ---------- 화면: 탐사 지도 ---------- */
-function home() { cur = null; if (S.teacher) teacherReset(); setBg('home'); stop3d(); $('#top').hidden = false; $('#nav').hidden = true; hud(); scrollTo(0, 0);
+function home() { cur = null; $('#jumpBtn').hidden = true; if (S.teacher) teacherReset(); setBg('home'); stop3d(); $('#top').hidden = false; $('#nav').hidden = true; hud(); scrollTo(0, 0);
   const pct = Math.round(S.pts / MAX * 100);
   main.innerHTML = `<section class="card"><div class="idcard"><div class="ava">${S.teacher ? '함' : (S.name[0] || '대')}</div><div style="flex:1;min-width:200px"><div class="rank">${S.teacher ? '함장님 (모든 장 열림)' : rank()}</div>
     <div>${S.teacher ? '선생님 화면에서는 잠금 없이 넘길 수 있고 점수가 쌓이지 않습니다.' : `${S.cls ? S.cls + '반 ' : ''}${S.num ? S.num + '번 ' : ''}${S.name} · 에너지 셀 ${S.pts} / ${MAX}`}</div><div class="bar"><i style="width:${pct}%"></i></div></div></div></section>
@@ -143,7 +143,7 @@ function home() { cur = null; if (S.teacher) teacherReset(); setBg('home'); stop
   main.querySelectorAll('.chap').forEach(b => b.onclick = () => open(+b.dataset.i));
   $('#rep').onclick = report; $('#out').onclick = () => { teacherOff(); login(); };
 }
-function report() { stop3d(); $('#nav').hidden = true; scrollTo(0, 0);
+function report() { $('#jumpBtn').hidden = true; stop3d(); $('#nav').hidden = true; scrollTo(0, 0);
   const W = []; D.CHAPTERS.forEach(ch => ch.cards.forEach(c => { if (c.t === 'write') W.push([ch, c]); }));
   main.innerHTML = `<section class="card rep"><h2>마이크로 탐사 보고서</h2><p>${S.cls ? S.cls + '반 ' : ''}${S.num ? S.num + '번 ' : ''}<b>${S.name}</b> · ${rank()} · 에너지 셀 ${S.pts}/${MAX} · 도장 ${Object.keys(S.stamps).join(', ') || '없음'}</p>
   ${W.map(([ch, c]) => `<h3>${ch.no}장 · ${c.q}</h3>` + (c.fields || [{ key: c.key }]).map(f => `${f.label ? `<p style="margin:8px 0 4px"><b>${f.label}</b></p>` : ''}<div class="ans">${(S.ans[f.key] || '(아직 쓰지 않았어요)').replace(/</g, '&lt;')}</div>`).join('')).join('')}
@@ -165,12 +165,12 @@ $('#homeBtn').onclick = () => (S.name || S.teacher) ? home() : login();
 const opened = (ch, i) => S.teacher || S.preview || i === 0 || !!S.done[cid(ch, i)] || !!S.done[cid(ch, i - 1)] || i <= (S.pos[ch.id] || 0);
 const plain = s => String(s || '').replace(/<[^>]*>/g, '');
 function closeJump() { $('#jump').hidden = true; document.body.style.overflow = ''; }
-function openJump() { const box = $('#jump');
+function openJump() { if (!cur) return; const box = $('#jump');
   box.innerHTML = `<div class="jbox"><div class="jhead"><h2>장면 이동</h2><button class="pill" id="jx" type="button">닫기</button></div><div class="jbody">
     <div class="jtop"><button class="btn ghost" data-go="home" type="button">탐사 지도</button><button class="btn ghost" data-go="report" type="button">탐사 보고서</button><button class="btn ghost" data-go="login" type="button">첫 화면</button></div>
     ${S.teacher || S.preview ? '' : '<p class="tiny">자물쇠가 있는 장면은 앞 장면을 마치면 열려요.</p>'}
-    ${D.CHAPTERS.map((ch, ci) => `<h3>${ch.no}장 · ${ch.title}</h3><ol>${ch.cards.map((c, i) => { const ok = opened(ch, i), here = cur && cur.ci === ci && cur.i === i;
-      return `<li><button type="button" class="jitem${here ? ' here' : ''}" data-ci="${ci}" data-i="${i}" ${ok ? '' : 'disabled'} ${here ? 'aria-current="page"' : ''}><i>${i + 1}</i><span>${ok ? plain(c.title || c.q) : '🔒 아직 열리지 않은 장면'}</span></button></li>`; }).join('')}</ol>`).join('')}
+    ${[cur.ci].map(ci => { const ch = D.CHAPTERS[ci]; return `<h3>${ch.no}장 · ${ch.title}</h3><ol>${ch.cards.map((c, i) => { const ok = opened(ch, i), here = cur && cur.ci === ci && cur.i === i;
+      return `<li><button type="button" class="jitem${here ? ' here' : ''}" data-ci="${ci}" data-i="${i}" ${ok ? '' : 'disabled'} ${here ? 'aria-current="page"' : ''}><i>${i + 1}</i><span>${ok ? plain(c.title || c.q) : '🔒 아직 열리지 않은 장면'}</span></button></li>`; }).join('')}</ol>`; }).join('')}
   </div></div>`;
   box.hidden = false; document.body.style.overflow = 'hidden';
   $('#jx').onclick = closeJump;
@@ -189,7 +189,7 @@ $('#jump').onclick = e => { if (e.target.id === 'jump') closeJump(); };
 addEventListener('keydown', e => { if (!$('#jump').hidden) { if (e.key === 'Escape') closeJump(); return; } if (!cur || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return; if (e.key === 'ArrowRight' && !$('#next').disabled) $('#next').click(); if (e.key === 'ArrowLeft') $('#prev').click(); });
 
 const WHO = { lupe: ['루', ''], sig: ['신호', 'sig'], cap: ['안내', 'cap'] };
-function show() { const ch = D.CHAPTERS[cur.ci], c = ch.cards[cur.i], id = cid(ch, cur.i); if (S.teacher) teacherReset(); stop3d(); clearInterval(timerId); setBg(c.bg || ch.bg); scrollTo(0, 0);
+function show() { $('#jumpBtn').hidden = false; const ch = D.CHAPTERS[cur.ci], c = ch.cards[cur.i], id = cid(ch, cur.i); if (S.teacher) teacherReset(); stop3d(); clearInterval(timerId); setBg(c.bg || ch.bg); scrollTo(0, 0);
   const art = c.art ? `<div class="art">${ART[c.art]()}</div>` : '', kick = c.kicker ? `<div class="kicker">${c.kicker}</div><br>` : '';
   const three = c.three ? `<div class="view3d" id="v3"></div>` : '';
   const R = {
