@@ -58,6 +58,22 @@ main{max-width:880px;margin:0 auto;padding:18px 14px 120px}
 .jitem.here i{background:var(--yel)}
 .jitem:disabled{border-color:var(--line);color:var(--muted);cursor:not-allowed}
 
+/* 세포 사진전 */
+.gal-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.gal-in{flex:1;min-width:0;border:3px solid var(--ink);border-radius:12px;padding:8px 12px;width:100%}
+.gal-form{display:grid;gap:8px;justify-items:start}
+.gal-form .btn{cursor:pointer}
+.gal-form img{max-width:100%;max-height:260px;border-radius:12px;border:3px solid var(--ink)}
+.gal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px}
+.gal{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));align-items:start;margin:8px 0}
+.gal figure{margin:0;border:3px solid var(--ink);border-radius:14px;overflow:hidden;background:#fff}
+.gal figure>img{display:block;width:100%;height:auto}
+.gal figcaption{padding:10px 12px;font-size:16px;overflow-wrap:anywhere}
+.gal figcaption b{display:inline-block;margin-right:6px}
+.gal figcaption span{color:var(--muted);font-size:14px}
+.gal ul{list-style:none;margin:0;padding:0;font-size:15px}
+.gal li{border-top:1px solid var(--line);padding:4px 0}
+
 /* 카드 */
 .card{background:rgba(255,255,255,.97);border:3px solid var(--ink);border-radius:20px;padding:20px;margin:0 0 16px;box-shadow:0 6px 0 rgba(27,31,59,.9);animation:cardin .45s cubic-bezier(.2,.8,.2,1)}
 @keyframes cardin{from{opacity:0;transform:translateY(18px)}}

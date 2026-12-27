@@ -2,5 +2,5 @@
 window.CONFIG = {
   SCHOOL: '고천중학교',
   TEACHER_PW: '0000',      // 함장님(선생님) 입장 비밀번호
-  PADLET: ''               // 세포 사진전 패들렛 주소(있으면 1장 끝에 버튼이 생깁니다)
+  GALLERY_URL: ''          // 세포 사진전 저장소(구글 Apps Script 웹 앱) 주소. apps-script/gallery.gs 참고
 };

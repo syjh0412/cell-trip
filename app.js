@@ -126,7 +126,7 @@ function stop3d() { if (V) V.stop(); }
 function login() { setBg('home'); $('#top').hidden = true; $('#nav').hidden = true; stop3d();
   main.innerHTML = `<div class="hero"><p>${CFG.SCHOOL || ''} 1학년 과학 · 생물의 구성</p><h1>마이크로 탐사대</h1><p>세포 속으로 떠나는 세 번의 탐사</p></div>
   <section class="card"><h2>대원 등록</h2><div class="form"><input id="fc" inputmode="numeric" placeholder="반" maxlength="2" autocomplete="off" value="${S.cls}"><input id="fn" inputmode="numeric" placeholder="번호" maxlength="2" autocomplete="off" value="${S.num}"><input id="fm" placeholder="이름" maxlength="10" autocomplete="off" value="${S.name}"></div>
-  <p style="margin-top:14px"><button class="btn" id="go" type="button">탐사 시작</button></p><p class="tiny">기록은 이 기기에만 저장됩니다. 같은 기기에서 이어서 할 수 있어요.</p></section>
+  <p style="margin-top:14px"><button class="btn" id="go" type="button">탐사 시작</button></p><p class="tiny">기록은 이 기기에만 저장됩니다(사진전에 올린 것은 함께 봐요). 같은 기기에서 이어서 할 수 있어요.</p></section>
   <section class="card"><button class="btn ghost" id="tch" type="button">함장님(선생님)으로 입장</button><span id="tbox" hidden> <input id="tpw" type="password" placeholder="비밀번호" autocomplete="new-password" style="border:3px solid var(--ink);border-radius:12px;padding:8px 12px;width:140px"> <button class="btn" id="tgo" type="button">확인</button></span></section>`;
   $('#go').onclick = () => { const n = $('#fm').value.trim(); if (!n) { toast('이름을 써 주세요'); return; } teacherOff(); S.name = n; S.cls = $('#fc').value.trim(); S.num = $('#fn').value.trim(); save(); home(); };
   $('#tch').onclick = () => { $('#tbox').hidden = false; $('#tpw').focus(); };
@@ -194,8 +194,10 @@ function show() { $('#jumpBtn').hidden = false; const ch = D.CHAPTERS[cur.ci], c
   const three = c.three ? `<div class="view3d" id="v3"></div>` : '';
   const R = {
     story() { const w = WHO[c.who] || WHO.lupe; main.innerHTML = `<article class="card"><div class="who ${w[1]}"><i>${w[0]}</i>${c.name || ''}</div><h2>${c.title}</h2><div>${c.lines.map(l => l.startsWith('<div') ? l : `<p class="line">${l}</p>`).join('')}</div></article>`; finish(id); },
-    info() { main.innerHTML = `<article class="card">${kick}<h2>${c.title}</h2>${art}${three}${c.html}${c.padlet && CFG.PADLET ? `<p><a class="btn" href="${CFG.PADLET}" target="_blank" rel="noopener">세포 사진전 열기</a></p>` : ''}</article>`;
-      if (c.three) view3d($('#v3'), c.three.model, { sel: c.three.sel }); finish(id); },
+    info() { main.innerHTML = `<article class="card">${kick}<h2>${c.title}</h2>${art}${three}${c.html}${c.gallery ? '<div id="gallery"></div>' : ''}</article>`;
+      if (c.three) view3d($('#v3'), c.three.model, { sel: c.three.sel });
+      if (c.gallery) window.GALLERY.mount($('#gallery'), { url: CFG.GALLERY_URL, preview: !!S.preview, toast, user: { cls: S.teacher ? '' : S.cls, name: S.teacher ? '함장님' : S.name } });
+      finish(id); },
     choice() { main.innerHTML = `<article class="card">${kick}${three}<div class="q">${c.q}</div><div class="opts">${c.opts.map((o, i) => `<button class="opt" data-i="${i}" type="button">${o}</button>`).join('')}</div><div id="fb"></div></article>`;
       if (c.three) view3d($('#v3'), c.three.model); let miss = 0; const done = () => { main.querySelectorAll('.opt').forEach((b, i) => { b.disabled = true; if (i === c.a) b.classList.add('ok'); }); $('#fb').innerHTML = `<div class="fb ok">${c.why}</div>`; };
       if (S.done[id]) done();
