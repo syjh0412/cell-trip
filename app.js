@@ -14,9 +14,11 @@ let S = STU;
 const TKEY = KEY + '.teacher';
 /* 함장님은 장면을 열 때마다(이전으로 돌아와도) 처음 상태로 */
 function teacherReset() { const t = fresh(); t.teacher = true; S = t; hud(); }
+/* 학생 화면 미리보기: 선생님이 학생과 똑같은 화면을 보되 모든 장면이 열리고, 기록은 저장하지 않는다 */
+function previewOn() { S = fresh(); S.preview = true; S.name = '미리보기'; try { sessionStorage.setItem(TKEY, 'preview'); } catch (e) {} }
 function teacherOn() { S = fresh(); S.teacher = true; try { sessionStorage.setItem(TKEY, '1'); } catch (e) {} }
 function teacherOff() { S = STU; try { sessionStorage.removeItem(TKEY); } catch (e) {} }
-const save = () => { if (S.teacher) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const save = () => { if (S.teacher || S.preview) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const cid = (ch, i) => ch.id + '-' + i;
 const PTS = { story: 0, info: 0, predict: 1, choice: 3, explore: 3, lab: 4, table: 4, order: 3, zoom: 2, write: 4, stamp: 5 };
 const MAX = D.CHAPTERS.reduce((a, ch) => a + ch.cards.reduce((b, c) => b + (PTS[c.t] || 0), 0), 0);
@@ -24,7 +26,7 @@ function award(id, n) { if (S.teacher || S.got[id] || !n) return; S.got[id] = n;
 function finish(id) { if (!S.done[id]) { S.done[id] = 1; save(); } navState(); }
 const rank = () => D.RANKS[Math.min(D.RANKS.length - 1, Math.floor(S.pts / MAX * (D.RANKS.length - .01)))];
 let toastT; function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 1500); }
-function hud() { $('#hName').textContent = S.teacher ? '함장님' : (S.name || '대원'); $('#hPts').textContent = '에너지 셀 ' + S.pts; $('#hSt').textContent = '도장 ' + Object.keys(S.stamps).length + '/3'; }
+function hud() { const vb = $('#viewBtn'); vb.hidden = !(S.teacher || S.preview); vb.textContent = S.preview ? '함장 화면으로' : '학생 화면으로 보기'; $('#hName').textContent = S.teacher ? '함장님' : (S.name || '대원'); $('#hPts').textContent = '에너지 셀 ' + S.pts; $('#hSt').textContent = '도장 ' + Object.keys(S.stamps).length + '/3'; }
 
 /* ---------- 배경 ---------- */
 function rnd(seed) { let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -151,13 +153,40 @@ function report() { stop3d(); $('#nav').hidden = true; scrollTo(0, 0);
 /* ---------- 화면: 카드 ---------- */
 let cur = null; // {ci, i}
 function open(ci) { const ch = D.CHAPTERS[ci]; if (S.teacher) { const t = fresh(); t.teacher = true; S = t; } let i = S.teacher ? 0 : Math.min(S.pos[ch.id] || 0, ch.cards.length - 1); cur = { ci, i }; $('#nav').hidden = false; show(); }
-function navState() { if (!cur) return; const ch = D.CHAPTERS[cur.ci], id = cid(ch, cur.i), ok = S.teacher || S.done[id], nx = $('#next');
+function navState() { if (!cur) return; const ch = D.CHAPTERS[cur.ci], id = cid(ch, cur.i), ok = S.teacher || S.preview || S.done[id], nx = $('#next');
   nx.disabled = !ok; nx.textContent = cur.i === ch.cards.length - 1 ? '탐사 지도로 ▶' : '다음 ▶'; nx.classList.toggle('ready', !!ok && !S.teacher);
   $('#prev').disabled = cur.i === 0; $('#prog').innerHTML = `<i style="width:${(cur.i + 1) / ch.cards.length * 100}%"></i>`; }
 $('#next').onclick = () => { const ch = D.CHAPTERS[cur.ci]; if (cur.i < ch.cards.length - 1) { cur.i++; if (!S.teacher) { S.pos[ch.id] = Math.max(S.pos[ch.id] || 0, cur.i); save(); } show(); } else home(); };
 $('#prev').onclick = () => { if (cur.i > 0) { cur.i--; show(); } };
 $('#homeBtn').onclick = () => (S.name || S.teacher) ? home() : login();
-addEventListener('keydown', e => { if (!cur || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return; if (e.key === 'ArrowRight' && !$('#next').disabled) $('#next').click(); if (e.key === 'ArrowLeft') $('#prev').click(); });
+
+/* ---------- 장면 이동 ---------- */
+/* 함장님은 모든 장면, 대원은 이미 열린 장면으로만 간다 */
+const opened = (ch, i) => S.teacher || S.preview || i === 0 || !!S.done[cid(ch, i)] || !!S.done[cid(ch, i - 1)] || i <= (S.pos[ch.id] || 0);
+const plain = s => String(s || '').replace(/<[^>]*>/g, '');
+function closeJump() { $('#jump').hidden = true; document.body.style.overflow = ''; }
+function openJump() { const box = $('#jump');
+  box.innerHTML = `<div class="jbox"><div class="jhead"><h2>장면 이동</h2><button class="pill" id="jx" type="button">닫기</button></div><div class="jbody">
+    <div class="jtop"><button class="btn ghost" data-go="home" type="button">탐사 지도</button><button class="btn ghost" data-go="report" type="button">탐사 보고서</button><button class="btn ghost" data-go="login" type="button">첫 화면</button></div>
+    ${S.teacher || S.preview ? '' : '<p class="tiny">자물쇠가 있는 장면은 앞 장면을 마치면 열려요.</p>'}
+    ${D.CHAPTERS.map((ch, ci) => `<h3>${ch.no}장 · ${ch.title}</h3><ol>${ch.cards.map((c, i) => { const ok = opened(ch, i), here = cur && cur.ci === ci && cur.i === i;
+      return `<li><button type="button" class="jitem${here ? ' here' : ''}" data-ci="${ci}" data-i="${i}" ${ok ? '' : 'disabled'} ${here ? 'aria-current="page"' : ''}><i>${i + 1}</i><span>${ok ? plain(c.title || c.q) : '🔒 아직 열리지 않은 장면'}</span></button></li>`; }).join('')}</ol>`).join('')}
+  </div></div>`;
+  box.hidden = false; document.body.style.overflow = 'hidden';
+  $('#jx').onclick = closeJump;
+  box.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { closeJump(); const g = b.dataset.go;
+    if (g === 'home') home(); else if (g === 'report') { cur = null; report(); } else { cur = null; teacherOff(); login(); } });
+  box.querySelectorAll('.jitem').forEach(b => b.onclick = () => { closeJump(); go(+b.dataset.ci, +b.dataset.i); });
+  const here = box.querySelector('.here'); if (here) here.scrollIntoView({ block: 'center' });
+  (here || $('#jx')).focus({ preventScroll: true }); }
+function go(ci, i) { const ch = D.CHAPTERS[ci]; cur = { ci, i }; $('#nav').hidden = false; if (!S.teacher) { S.pos[ch.id] = Math.max(S.pos[ch.id] || 0, i); save(); } show(); }
+$('#jumpBtn').onclick = openJump;
+/* 보던 자리에서 함장 화면 ↔ 학생 화면 */
+$('#viewBtn').onclick = () => { const toStudent = !S.preview; if (toStudent) previewOn(); else teacherOn(); hud();
+  if (cur) show(); else home(); toast(toStudent ? '학생 화면: 모든 장면이 열려 있어요' : '함장 화면으로 돌아왔어요'); };
+$('#jump').onclick = e => { if (e.target.id === 'jump') closeJump(); };
+
+addEventListener('keydown', e => { if (!$('#jump').hidden) { if (e.key === 'Escape') closeJump(); return; } if (!cur || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return; if (e.key === 'ArrowRight' && !$('#next').disabled) $('#next').click(); if (e.key === 'ArrowLeft') $('#prev').click(); });
 
 const WHO = { lupe: ['루', ''], sig: ['신호', 'sig'], cap: ['안내', 'cap'] };
 function show() { const ch = D.CHAPTERS[cur.ci], c = ch.cards[cur.i], id = cid(ch, cur.i); if (S.teacher) teacherReset(); stop3d(); clearInterval(timerId); setBg(c.bg || ch.bg); scrollTo(0, 0);
@@ -240,5 +269,5 @@ function timer(total) { let left = total; const box = $('#tm'), num = box.queryS
 
 /* ---------- 시작 ---------- */
 window.__app = { get S() { return S; }, D, open, home, show, get cur() { return cur; }, get V() { return V; } };
-(() => { let t = null; try { t = sessionStorage.getItem(TKEY); } catch (e) {} if (t) teacherOn(); })();
+(() => { let t = null; try { t = sessionStorage.getItem(TKEY); } catch (e) {} if (t === 'preview') previewOn(); else if (t) teacherOn(); })();
 (S.name || S.teacher) ? home() : login();
