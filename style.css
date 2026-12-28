@@ -67,7 +67,12 @@ main{max-width:880px;margin:0 auto;padding:18px 14px 120px}
 .gal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px}
 .gal{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));align-items:start;margin:8px 0}
 .gal figure{margin:0;border:3px solid var(--ink);border-radius:14px;overflow:hidden;background:#fff}
-.gal figure>img{display:block;width:100%;height:auto}
+.gal-pic{display:flex;align-items:center;justify-content:center;width:100%;min-height:170px;padding:0;border:0;background:#e9edf5;color:var(--muted);font:inherit;font-size:14px;cursor:zoom-in}
+.gal-pic:disabled{cursor:default}
+.gal-pic img{display:block;width:100%;height:auto}
+.gal-zoom{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;background:rgba(8,12,30,.94);cursor:zoom-out}
+.gal-zoom img{width:100%;flex:1 1 0;min-height:0;object-fit:contain}
+.gal-zoom p{margin:0;color:#fff;text-align:center}
 .gal figcaption{padding:10px 12px;font-size:16px;overflow-wrap:anywhere}
 .gal figcaption b{display:inline-block;margin-right:6px}
 .gal figcaption span{color:var(--muted);font-size:14px}

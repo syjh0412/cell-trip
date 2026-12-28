@@ -10,7 +10,8 @@ function doPost(e) {
     if (q.action === 'teacher') return out(teacher(q));
     if (CLASS_CODE === '바꿔주세요') return out({ error: '선생님이 수업 암호를 아직 정하지 않았어요.' });
     if (String(q.code) !== CLASS_CODE) return out({ error: 'code' });
-    if (q.action === 'list') return out(list(Number(q.offset) || 0));
+    if (q.action === 'list') return out(list(Number(q.offset) || 0, !!q.noimage));
+    if (q.action === 'photos') return out(images(q.ids));
     const lock = LockService.getScriptLock();
     lock.waitLock(30000);
     try {
@@ -62,16 +63,26 @@ function comment(q) {
 }
 
 // 새 사진부터 PAGE장씩. 시트에서 행을 지우면 사진전에서도 사라진다
-function list(offset) {
+function list(offset, noimage) {
   const all = rows(photos()).reverse();
   const cm = rows(comments());
   const items = all.slice(offset, offset + PAGE).map(r => {
-    let image = '';
-    try { image = 'data:image/jpeg;base64,' + Utilities.base64Encode(DriveApp.getFileById(r[6]).getBlob().getBytes()); } catch (e) {}
+    const image = noimage ? '' : picture(r[6]);
     return { id: r[0], cls: String(r[2]), name: String(r[3]), title: String(r[4]), desc: String(r[5]), image: image,
       comments: cm.filter(c => c[0] === r[0]).map(c => ({ cls: String(c[2]), name: String(c[3]), text: String(c[4]) })) };
   });
   return { items: items, more: offset + PAGE < all.length };
+}
+
+function picture(fileId) {
+  try { return 'data:image/jpeg;base64,' + Utilities.base64Encode(DriveApp.getFileById(fileId).getBlob().getBytes()); } catch (e) { return ''; }
+}
+
+// 사진 번호로만 찾는다(시트에 없는 드라이브 파일은 보내지 않는다). 한 번에 3장까지
+function images(ids) {
+  const want = [].concat(ids || []).slice(0, 3), found = {};
+  rows(photos()).forEach(r => { if (want.indexOf(r[0]) >= 0) found[r[0]] = picture(r[6]); });
+  return { images: found };
 }
 
 // 함장(선생님) 비밀번호 확인. 번호는 [프로젝트 설정 → 스크립트 속성]의 TEACHER_PW에 둔다

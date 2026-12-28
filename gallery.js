@@ -14,6 +14,24 @@ window.GALLERY = (function () {
     return data;
   }
 
+  // 한 번 받은 사진은 기기에 담아 두고 다시 받지 않는다
+  const good = s => /^data:image\/jpeg;base64,/.test(s || '');
+  const slot = id => 'https://gallery.cache/' + encodeURIComponent(id);
+  async function saved(id) { try { const r = await (await caches.open('gallery-v1')).match(slot(id)); return r ? await r.text() : ''; } catch (e) { return ''; } }
+  async function keep(id, data) { try { await (await caches.open('gallery-v1')).put(slot(id), new Response(data)); } catch (e) {} }
+
+  // 큰 사진 보기: 이미 받은 사진을 그대로 키우므로 더 내려받지 않는다
+  function zoom(src, caption) {
+    const d = document.createElement('div'); d.className = 'gal-zoom'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', '큰 사진');
+    d.innerHTML = '<img alt=""><p></p><button class="btn" type="button">닫기</button>';
+    d.querySelector('img').src = src; d.querySelector('p').textContent = caption;
+    const back = document.activeElement;
+    const close = () => { d.remove(); document.removeEventListener('keydown', key); window.removeEventListener('hashchange', close); if (back && back.focus) back.focus({ preventScroll: true }); };
+    const key = e => { if (e.key === 'Escape') close(); };
+    d.onclick = close; document.addEventListener('keydown', key);
+    document.body.append(d); d.querySelector('button').focus();
+  }
+
   // 긴 변 900px JPEG로 줄인다
   function shrink(file) {
     return new Promise((ok, no) => {
@@ -28,9 +46,34 @@ window.GALLERY = (function () {
 
   function mount(box, { url, user, preview, toast }) {
     if (!url) { box.innerHTML = '<div class="fb info">사진전은 아직 준비 중이에요. 선생님 안내를 기다려 주세요.</div>'; return; }
-    let code = '', offset = 0, image = '';
+    let code = '', offset = 0, image = '', queue = [], workers = 0;
     try { code = localStorage.getItem(CODEKEY) || ''; } catch (e) {}
     const q = s => box.querySelector(s);
+
+    function fill(el, p, data) {
+      const holder = el.querySelector('.gal-pic');
+      if (!good(data)) { holder.textContent = '사진을 불러오지 못했어요. 눌러서 다시 받기'; holder.disabled = false;
+        holder.onclick = () => { holder.textContent = '불러오는 중…'; holder.disabled = true; queue.push({ el, p }); pump(); }; return; }
+      const img = document.createElement('img'); img.src = data; img.alt = p.title;
+      holder.textContent = ''; holder.append(img); holder.disabled = false;
+      holder.onclick = () => zoom(data, p.title + ' · ' + (p.cls ? p.cls + '반 ' : '') + p.name);
+    }
+
+    // 사진은 3장씩, 동시에 두 묶음까지만 받는다(한 반이 한꺼번에 열어도 저장소가 버티도록)
+    async function pump() {
+      if (workers >= 2) return;
+      workers++;
+      while (queue.length && box.isConnected) {
+        const batch = queue.splice(0, 3);
+        let got = {};
+        for (let t = 0; t < 3; t++) {
+          try { got = (await call(url, { action: 'photos', code, ids: batch.map(x => x.p.id) })).images || {}; break; }
+          catch (e) { await new Promise(r => setTimeout(r, 1500 * (t + 1) + Math.random() * 1000)); }
+        }
+        batch.forEach(x => { const data = got[x.p.id]; if (good(data)) keep(x.p.id, data); if (x.el.isConnected) fill(x.el, x.p, data); });
+      }
+      workers--;
+    }
 
     function gate(msg) {
       box.innerHTML = `<div class="gal-row"><input class="gal-in" id="gcode" placeholder="수업 암호" maxlength="20" autocomplete="off"><button class="btn" id="genter" type="button">사진전 들어가기</button></div>${msg ? `<div class="fb no">${esc(msg)}</div>` : ''}`;
@@ -40,7 +83,8 @@ window.GALLERY = (function () {
     async function room() {
       box.innerHTML = '<p class="tiny">사진전을 여는 중…</p>';
       let first;
-      try { first = await call(url, { action: 'list', code, offset: 0 }); }
+      queue = [];
+      try { first = await call(url, { action: 'list', code, offset: 0, noimage: true }); }
       catch (e) { if (box.isConnected) gate(e.message === 'code' ? '수업 암호가 달라요.' : e.message); return; }
       if (!box.isConnected) return;
       try { localStorage.setItem(CODEKEY, code); } catch (e) {}
@@ -63,7 +107,7 @@ window.GALLERY = (function () {
         catch (e) { toast(e.message); b.disabled = false; b.textContent = '올리기'; } };
       q('#gre').onclick = room;
       q('#gmore').onclick = async () => { const b = q('#gmore'); b.disabled = true;
-        try { const d = await call(url, { action: 'list', code, offset }); if (box.isConnected) add(d); } catch (e) { toast(e.message); }
+        try { const d = await call(url, { action: 'list', code, offset, noimage: true }); if (box.isConnected) add(d); } catch (e) { toast(e.message); }
         b.disabled = false; };
       offset = 0; image = ''; add(first);
     }
@@ -75,7 +119,7 @@ window.GALLERY = (function () {
       data.items.forEach(p => {
         const el = document.createElement('figure');
         const line = c => `<li><b>${who(c)}</b> ${esc(c.text)}</li>`;
-        el.innerHTML = `${/^data:image\/jpeg;base64,/.test(p.image) ? `<img src="${esc(p.image)}" alt="${esc(p.title)}">` : ''}
+        el.innerHTML = `<button class="gal-pic" type="button" aria-label="${esc(p.title)} 크게 보기" disabled>불러오는 중…</button>
           <figcaption><b>${esc(p.title)}</b><span>${who(p)}</span><p>${esc(p.desc)}</p><ul>${p.comments.map(line).join('')}</ul>
           <div class="gal-row"><input class="gal-in" maxlength="100" placeholder="감상평"><button class="pill" type="button">남기기</button></div></figcaption>`;
         const input = el.querySelector('input'), send = el.querySelector('button');
@@ -86,6 +130,8 @@ window.GALLERY = (function () {
           catch (e) { toast(e.message); }
           send.disabled = false; };
         list.append(el);
+        if (good(p.image)) fill(el, p, p.image);
+        else saved(p.id).then(data => { if (!el.isConnected) return; if (good(data)) fill(el, p, data); else { queue.push({ el, p }); setTimeout(pump, 80); } });
       });
     }
 
